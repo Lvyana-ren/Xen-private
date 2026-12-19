@@ -265,7 +265,7 @@ jobs:
           scripts/config --file out/.config --enable ANDROID_16_BPF
 
           scripts/config --file out/.config \
-            --set-str LOCALVERSION "-Xen-KSUN+6(Beta)" \
+            --set-str LOCALVERSION "-Xen/-ゼノ·KSUN" \
             --disable LOCALVERSION_AUTO \
             --enable MODULES \
             --enable KSU \
@@ -515,7 +515,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Xen-Kernel-OxygenOS-Beta
+          name: Xen/-ゼノ·KSUN
           path: artifacts/
           if-no-files-found: warn
           retention-days: 7
