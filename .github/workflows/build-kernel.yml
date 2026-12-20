@@ -70,11 +70,11 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \\
-            bc bison build-essential ccache clang-14 flex git libelf-dev \\
-            libssl-dev lld-14 make python3 rsync device-tree-compiler \\
-            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \\
-            binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi \\
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache clang-14 flex git libelf-dev \
+            libssl-dev lld-14 make python3 rsync device-tree-compiler \
+            gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
+            binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi \
             libncurses-dev lz4 perl
 
       - name: Configure ccache
@@ -102,8 +102,8 @@ jobs:
           test -s out/.config
 
           # Set the Cattleya kernel name without modifying the source defconfig.
-          scripts/config --file out/.config \\
-            --set-str LOCALVERSION "-𝑪𝒂𝒕𝒕𝒍𝒆𝒚𝒂" \\
+          scripts/config --file out/.config \
+            --set-str LOCALVERSION "-𝑪𝒂𝒕𝒕𝒍𝒆𝒚𝒂" \
             --disable LOCALVERSION_AUTO
           make O=out ARCH=arm64 olddefconfig
 
@@ -118,11 +118,11 @@ jobs:
           set -uo pipefail
           export PATH="/usr/lib/llvm-14/bin:$PATH"
           set +e
-          make -j"$(nproc)" O=out ARCH=arm64 SUBARCH=arm64 \\
-            CC="ccache clang-14" LD=ld.lld-14 \\
-            LLVM=1 LLVM_IAS=1 \\
-            CROSS_COMPILE=aarch64-linux-gnu- \\
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \\
+          make -j"$(nproc)" O=out ARCH=arm64 SUBARCH=arm64 \
+            CC="ccache clang-14" LD=ld.lld-14 \
+            LLVM=1 LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
             Image dtbs 2>&1 | tee build.log
           BUILD_STATUS=${PIPESTATUS[0]}
           set -e
