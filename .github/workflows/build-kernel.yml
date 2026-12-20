@@ -90,8 +90,6 @@ jobs:
         with:
           path: .ccache
           key: ${{ runner.os }}-cattleya-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-cattleya-
 
       - name: Configure ArrowOS vayu defconfig
         shell: bash
