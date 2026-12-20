@@ -141,7 +141,7 @@ jobs:
           echo "===== Kernel release ====="
           cat out/include/config/kernel.release
           echo "===== Device tree outputs ====="
-          find out/arch/arm64/boot/dts -type f \\( -name '*.dtb' -o -name '*.dtbo' \\) -size +0c -print
+          find out/arch/arm64/boot/dts -type f \( -name '*.dtb' -o -name '*.dtbo' \) -size +0c -print
 
       - name: Collect build diagnostics
         if: always()
@@ -153,11 +153,11 @@ jobs:
           [[ ! -f out/.config ]] || cp out/.config artifacts/kernel.config
           [[ ! -f out/include/config/kernel.release ]] || cp out/include/config/kernel.release artifacts/kernel-release.txt
           [[ ! -s out/arch/arm64/boot/Image ]] || cp out/arch/arm64/boot/Image artifacts/
-          find out/arch/arm64/boot/dts -type f \\( -name '*.dtb' -o -name '*.dtbo' \\) -size +0c -exec cp --parents '{}' artifacts/ \\; 2>/dev/null || true
+          find out/arch/arm64/boot/dts -type f \( -name '*.dtb' -o -name '*.dtbo' \) -size +0c -exec cp --parents '{}' artifacts/ \; 2>/dev/null || true
           git rev-parse HEAD > artifacts/source-commit.txt
           clang-14 --version > artifacts/clang-version.txt 2>&1 || true
           ccache -s > artifacts/ccache-stats.txt 2>&1 || true
-          find artifacts -type f -exec ls -lh '{}' \\;
+          find artifacts -type f -exec ls -lh '{}' \;
 
       - name: Upload Cattleya test artifacts
         if: always()
