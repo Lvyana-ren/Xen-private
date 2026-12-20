@@ -41,6 +41,9 @@ jobs:
     env:
       ARCH: arm64
       SUBARCH: arm64
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+      CCACHE_COMPILERCHECK: "%compiler% --version"
       KBUILD_BUILD_USER: Cattleya
       KBUILD_BUILD_HOST: GitHub-Actions
 
@@ -71,56 +74,118 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            bc bison build-essential ccache clang-14 flex git libelf-dev \
-            libssl-dev lld-14 make python3 rsync device-tree-compiler \
+            bc bison build-essential ccache flex git curl \
+            libelf-dev libssl-dev make python3 rsync \
+            device-tree-compiler \
             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
             binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi \
-            libncurses-dev lz4 perl
+            libncurses-dev lz4 zip wget xz-utils file
 
-      - name: Configure ccache
+      - name: Prepare Clang r547379 (Clang 20)
         shell: bash
         run: |
           set -euo pipefail
-          echo "CCACHE_DIR=${{ github.workspace }}/.ccache" >> "$GITHUB_ENV"
-          echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
-          ccache --set-config=max_size=2G
+          if [ ! -x "$HOME/clang/bin/clang" ] || [ ! -x "$HOME/clang/bin/ld.lld" ]; then
+            rm -rf "$HOME/clang"
+            git clone --depth=1 --single-branch --branch 15.0 \
+              https://gitlab.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-r547379.git \
+              "$HOME/clang"
+            rm -rf "$HOME/clang/.git"
+          fi
+          echo "$HOME/clang/bin" >> "$GITHUB_PATH"
+          "$HOME/clang/bin/clang" --version
+          "$HOME/clang/bin/ld.lld" --version
+
+      - name: Validate source and toolchains
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f Makefile
+          test -f arch/arm64/Makefile
+          test -f arch/arm64/configs/vayu_defconfig
+          test -f scripts/config
+          echo "===== Source commit ====="
+          git rev-parse HEAD
+          git log -1 --oneline
+          echo "===== Kernel version ====="
+          make kernelversion
+          echo "===== GCC64 ====="
+          aarch64-linux-gnu-gcc --version
+          echo "===== GCC32 ====="
+          arm-linux-gnueabi-gcc --version
+          echo "===== Clang ====="
+          "$HOME/clang/bin/clang" --version
+          echo "===== LLD ====="
+          "$HOME/clang/bin/ld.lld" --version
 
       - name: Restore ccache
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ${{ runner.os }}-cattleya-${{ github.sha }}
+          key: ${{ runner.os }}-cattleya-ccache-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-cattleya-ccache-
 
       - name: Configure ArrowOS vayu defconfig
         shell: bash
         run: |
           set -euo pipefail
-          export PATH="/usr/lib/llvm-14/bin:$PATH"
-          make O=out ARCH=arm64 vayu_defconfig
+          export PATH="$HOME/clang/bin:$PATH"
+
+          LLVM_VARS=(
+            CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm STRIP=llvm-strip
+            OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf
+            HOSTCC=clang HOSTCXX=clang++ HOSTAR=llvm-ar HOSTLD=ld.lld
+            CLANG_TRIPLE=aarch64-linux-gnu-
+            CROSS_COMPILE=aarch64-linux-gnu-
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+            CROSS_COMPILE_COMPAT=arm-linux-gnueabi-
+            LLVM=1 LLVM_IAS=1
+          )
+          KMAKE=(make ARCH=arm64 O=out "${LLVM_VARS[@]}")
+
+          "${KMAKE[@]}" vayu_defconfig
           test -s out/.config
 
-          # Set the Cattleya kernel name without modifying the source defconfig.
           scripts/config --file out/.config \
             --set-str LOCALVERSION "-𝑪𝒂𝒕𝒕𝒍𝒆𝒚𝒂" \
             --disable LOCALVERSION_AUTO
-          make O=out ARCH=arm64 olddefconfig
+          "${KMAKE[@]}" olddefconfig
 
           echo "===== Kernel configuration summary ====="
           grep -E '^(CONFIG_(ARCH_QCOM|ARCH_SM8150|MACH_XIAOMI|MACH_XIAOMI_VAYU|BUILD_ARM64_DT_OVERLAY|SCHED_WALT|SCHED_TUNE|CPU_FREQ_GOV_SCHEDUTIL|THERMAL))=' out/.config || true
           echo "===== Kernel release ====="
-          make O=out ARCH=arm64 kernelrelease
+          "${KMAKE[@]}" kernelrelease
 
-      - name: Build kernel Image and device trees
+      - name: Compile Cattleya Image and vayu device trees
         shell: bash
         run: |
           set -uo pipefail
-          export PATH="/usr/lib/llvm-14/bin:$PATH"
+          export PATH="$HOME/clang/bin:$PATH"
           set +e
-          make -j"$(nproc)" O=out ARCH=arm64 SUBARCH=arm64 \
-            CC="ccache clang-14" LD=ld.lld-14 \
-            LLVM=1 LLVM_IAS=1 \
+          make -j"$(nproc)" \
+            O=out \
+            ARCH=arm64 \
+            SUBARCH=arm64 \
+            DTC_EXT=dtc \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            CROSS_COMPILE_COMPAT=arm-linux-gnueabi- \
+            LD=ld.lld \
+            AR=llvm-ar \
+            NM=llvm-nm \
+            STRIP=llvm-strip \
+            OBJCOPY=llvm-objcopy \
+            OBJDUMP=llvm-objdump \
+            READELF=llvm-readelf \
+            HOSTCC=clang \
+            HOSTCXX=clang++ \
+            HOSTAR=llvm-ar \
+            HOSTLD=ld.lld \
+            LLVM=1 \
+            LLVM_IAS=1 \
+            CC="ccache clang" \
             Image dtbs 2>&1 | tee build.log
           BUILD_STATUS=${PIPESTATUS[0]}
           set -e
@@ -153,7 +218,8 @@ jobs:
           [[ ! -s out/arch/arm64/boot/Image ]] || cp out/arch/arm64/boot/Image artifacts/
           find out/arch/arm64/boot/dts -type f \( -name '*.dtb' -o -name '*.dtbo' \) -size +0c -exec cp --parents '{}' artifacts/ \; 2>/dev/null || true
           git rev-parse HEAD > artifacts/source-commit.txt
-          clang-14 --version > artifacts/clang-version.txt 2>&1 || true
+          clang --version > artifacts/clang-version.txt 2>&1 || true
+          ld.lld --version > artifacts/lld-version.txt 2>&1 || true
           ccache -s > artifacts/ccache-stats.txt 2>&1 || true
           find artifacts -type f -exec ls -lh '{}' \;
 
