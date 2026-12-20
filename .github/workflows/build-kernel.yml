@@ -71,7 +71,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            bc bison build-essential ccache clang-14 flex git libelf-dev \
+            bc bison build-essential clang-14 flex git libelf-dev \
             libssl-dev lld-14 make python3 rsync device-tree-compiler \
             gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi \
             binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi \
@@ -96,7 +96,7 @@ jobs:
           export PATH="/usr/lib/llvm-14/bin:$PATH"
           set +e
           make -j"$(nproc)" O=out ARCH=arm64 SUBARCH=arm64 \
-            CC="ccache clang-14" LD=ld.lld-14 \
+            CC=clang-14 LD=ld.lld-14 \
             LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
