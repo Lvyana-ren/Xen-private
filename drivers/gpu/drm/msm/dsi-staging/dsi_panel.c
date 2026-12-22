@@ -2816,6 +2816,14 @@ static int dsi_panel_parse_dsc_params(struct dsi_display_mode *mode,
 	}
 	priv_info->dsc.bpc = data;
 
+	rc = utils->read_u32(utils->data, "qcom,mdss-pps-delay-ms", &data);
+	if (rc) {
+		/* Xiaomi MIUI/HyperOS panel DTs may omit this property. */
+		pr_debug("pps-delay-ms not specified, defaulting to 10\n");
+		data = 10;
+	}
+	priv_info->dsc.pps_delay_ms = data;
+
 	rc = utils->read_u32(utils->data, "qcom,mdss-dsc-bit-per-pixel",
 			&data);
 	if (rc) {
