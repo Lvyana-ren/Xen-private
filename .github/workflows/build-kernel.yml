@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - cattleya
+      - test-xen-display
     paths:
       - ".github/workflows/build-kernel.yml"
       - "arch/**"
