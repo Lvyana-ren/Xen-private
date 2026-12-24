@@ -308,7 +308,13 @@ enum dsi_cmd_set_type {
 	DSI_CMD_SET_POST_TIMING_SWITCH,
 	DSI_CMD_SET_QSYNC_ON,
 	DSI_CMD_SET_QSYNC_OFF,
-	DSI_CMD_SET_MI_READ_LOCKDOWN_INFO,
+	DSI_CMD_SET_DISP_LCD_HBM_L1_ON,
+	DSI_CMD_SET_DISP_LCD_HBM_L2_ON,
+	DSI_CMD_SET_DISP_LCD_HBM_OFF,
+	DSI_CMD_SET_DISP_CABC_UI_ON,
+	DSI_CMD_SET_DISP_CABC_STILL_ON,
+	DSI_CMD_SET_DISP_CABC_MOVIE_ON,
+	DSI_CMD_SET_DISP_CABC_OFF,
 	DSI_CMD_SET_MAX
 };
 
@@ -508,6 +514,7 @@ struct dsi_host_common_cfg {
 	bool force_hs_clk_lane;
 	enum dsi_phy_type phy_type;
 	struct dsi_split_link_config split_link;
+	bool cphy_strength;
 };
 
 /**
