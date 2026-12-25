@@ -361,11 +361,26 @@ jobs:
           if [[ -s out/arch/arm64/boot/dtb.img ]]; then
             cp out/arch/arm64/boot/dtb.img artifacts/
           fi
-          if [[ -s out/arch/arm64/boot/dts/qcom/sm8150-xiaomi.dtb ]]; then
-            cp out/arch/arm64/boot/dts/qcom/sm8150-xiaomi.dtb artifacts/vayu-sm8150-base.dtb
+          # Collect every successfully built device tree, preserving its source path.
+          # This mirrors Cattleya's collection method and avoids silently omitting
+          # additional Xiaomi base DTBs or overlays.
+          DT_DIR="out/arch/arm64/boot/dts"
+          if [[ -d "$DT_DIR" ]]; then
+            find "$DT_DIR" -type f \\( -name '*.dtb' -o -name '*.dtbo' \\) -size +0c \\
+              -exec cp --parents '{}' artifacts/ \\
+              2>/dev/null
+          else
+            echo "::error::Device-tree output directory is missing: $DT_DIR"
+            exit 1
           fi
-          if [[ -s out/arch/arm64/boot/dts/qcom/vayu-sm8150-overlay.dtbo ]]; then
-            cp out/arch/arm64/boot/dts/qcom/vayu-sm8150-overlay.dtbo artifacts/vayu-sm8150-overlay.dtbo
+
+          echo "===== Collected DTB/DTBO files ====="
+          find artifacts/out/arch/arm64/boot/dts -type f \\( -name '*.dtb' -o -name '*.dtbo' \\) -size +0c -print | sort
+          DT_COUNT="$(find artifacts/out/arch/arm64/boot/dts -type f \\( -name '*.dtb' -o -name '*.dtbo' \\) -size +0c | wc -l)"
+          echo "Collected device-tree files: $DT_COUNT"
+          if [[ "$DT_COUNT" -eq 0 ]]; then
+            echo "::error::No DTB/DTBO artifacts were collected."
+            exit 1
           fi
           if [[ -f out/include/config/kernel.release ]]; then
             cp out/include/config/kernel.release artifacts/kernel-release.txt
