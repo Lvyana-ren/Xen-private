@@ -366,17 +366,16 @@ jobs:
           # additional Xiaomi base DTBs or overlays.
           DT_DIR="out/arch/arm64/boot/dts"
           if [[ -d "$DT_DIR" ]]; then
-            find "$DT_DIR" -type f \\( -name '*.dtb' -o -name '*.dtbo' \\) -size +0c \\
-              -exec cp --parents '{}' artifacts/ \\
-              2>/dev/null
+            find "$DT_DIR" -type f \( -name '*.dtb' -o -name '*.dtbo' \) -size +0c \
+              -exec cp --parents '{}' artifacts/ \;
           else
             echo "::error::Device-tree output directory is missing: $DT_DIR"
             exit 1
           fi
 
           echo "===== Collected DTB/DTBO files ====="
-          find artifacts/out/arch/arm64/boot/dts -type f \\( -name '*.dtb' -o -name '*.dtbo' \\) -size +0c -print | sort
-          DT_COUNT="$(find artifacts/out/arch/arm64/boot/dts -type f \\( -name '*.dtb' -o -name '*.dtbo' \\) -size +0c | wc -l)"
+          find artifacts/out/arch/arm64/boot/dts -type f \( -name '*.dtb' -o -name '*.dtbo' \) -size +0c -print | sort
+          DT_COUNT="$(find artifacts/out/arch/arm64/boot/dts -type f \( -name '*.dtb' -o -name '*.dtbo' \) -size +0c | wc -l)"
           echo "Collected device-tree files: $DT_COUNT"
           if [[ "$DT_COUNT" -eq 0 ]]; then
             echo "::error::No DTB/DTBO artifacts were collected."
