@@ -261,12 +261,14 @@ static void dsi_bridge_pre_enable(struct drm_bridge *bridge)
 		atomic_set(&prim_panel_is_on, true);
 }
 
+int panel_disp_param_send(struct dsi_display *display, int cmd);
+
 static void dsi_bridge_disp_param_set(struct drm_bridge *bridge, int cmd)
 {
 	struct dsi_bridge *c_bridge;
 
 	if (!bridge) {
-		pr_err("Invalid params\\n");
+		pr_err("Invalid params\n");
 		return;
 	}
 
@@ -635,8 +637,6 @@ int dsi_conn_get_mode_info(struct drm_connector *connector,
 
 	return 0;
 }
-
-int panel_disp_param_send(struct dsi_display *display, int cmd);
 
 static const struct drm_bridge_funcs dsi_bridge_ops = {
 	.attach       = dsi_bridge_attach,
