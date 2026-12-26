@@ -271,7 +271,7 @@ static void dsi_bridge_disp_param_set(struct drm_bridge *bridge, int cmd)
 
 	c_bridge = to_dsi_bridge(bridge);
 	if (!c_bridge || !c_bridge->display) {
-		pr_err("Invalid DSI bridge for display parameter command\\n");
+		pr_err("Invalid DSI bridge for display parameter command\n");
 		return;
 	}
 
@@ -284,7 +284,7 @@ static int dsi_bridge_get_panel_info(struct drm_bridge *bridge, char *buf)
 	struct dsi_bridge *c_bridge = to_dsi_bridge(bridge);
 
 	if (!c_bridge || !c_bridge->display) {
-		pr_err("Invalid params\\n");
+		pr_err("Invalid params\n");
 		return 0;
 	}
 
