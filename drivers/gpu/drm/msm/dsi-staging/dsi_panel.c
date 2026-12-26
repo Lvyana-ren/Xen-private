@@ -1738,6 +1738,20 @@ static int dsi_panel_parse_phy_props(struct dsi_panel *panel)
 error:
 	return rc;
 }
+/*
+ * Display parameter values used by Xiaomi vendor display services.
+ * Keep the supported subset in sync with the J20S DTS command sets.
+ */
+enum dsi_dispparam_value {
+	DISPPARAM_CABCUI_ON = 0x100,
+	DISPPARAM_CABCSTILL_ON = 0x200,
+	DISPPARAM_CABCMOVIE_ON = 0x300,
+	DISPPARAM_CABC_OFF = 0x400,
+	DISPPARAM_LCD_HBM_L1_ON = 0xB0000,
+	DISPPARAM_LCD_HBM_L2_ON = 0xC0000,
+	DISPPARAM_LCD_HBM_OFF = 0xA0000,
+};
+
 const char *cmd_set_prop_map[DSI_CMD_SET_MAX] = {
 	"qcom,mdss-dsi-pre-on-command",
 	"qcom,mdss-dsi-on-command",
@@ -3432,6 +3446,8 @@ struct dsi_panel *dsi_panel_get(struct device *parent,
 	panel->type = type;
 
 	dsi_panel_update_util(panel, parser_node);
+	panel->dispparam_enabled = utils->read_bool(utils->data,
+						      "qcom,dispparam-enabled");
 	utils = &panel->utils;
 
 	panel->name = utils->get_property(utils->data,
@@ -3652,6 +3668,72 @@ int dsi_panel_validate_mode(struct dsi_panel *panel,
 {
 	return 0;
 }
+
+/*
+ * Send the supported MIUI display parameter command set.
+ *
+ * Unsupported parameter families deliberately remain no-ops until their
+ * command sets and state handling are backported.
+ */
+int panel_disp_param_send(struct dsi_display *display, int param_type)
+{
+	struct dsi_panel *panel;
+	int rc = 0;
+	enum dsi_cmd_set_type cmd_type;
+
+	if (!display || !display->panel)
+		return -EINVAL;
+
+	panel = display->panel;
+	if (!panel->dispparam_enabled)
+		return 0;
+
+	switch (param_type) {
+	case DISPPARAM_CABCUI_ON:
+		cmd_type = DSI_CMD_SET_DISP_CABCUION;
+		break;
+	case DISPPARAM_CABCSTILL_ON:
+		cmd_type = DSI_CMD_SET_DISP_CABCSTILLON;
+		break;
+	case DISPPARAM_CABCMOVIE_ON:
+		cmd_type = DSI_CMD_SET_DISP_CABCMOVIEON;
+		break;
+	case DISPPARAM_CABC_OFF:
+		cmd_type = DSI_CMD_SET_DISP_CABCOFF;
+		break;
+	case DISPPARAM_LCD_HBM_L1_ON:
+		cmd_type = DSI_CMD_SET_DISP_LCD_HBM_L1_ON;
+		break;
+	case DISPPARAM_LCD_HBM_L2_ON:
+		cmd_type = DSI_CMD_SET_DISP_LCD_HBM_L2_ON;
+		break;
+	case DISPPARAM_LCD_HBM_OFF:
+		cmd_type = DSI_CMD_SET_DISP_LCD_HBM_OFF;
+		break;
+	default:
+		pr_debug("unsupported display parameter: 0x%x\\n", param_type);
+		return -EOPNOTSUPP;
+	}
+
+	mutex_lock(&panel->panel_lock);
+	if (!panel->panel_initialized || !panel->cur_mode ||
+	    !panel->cur_mode->priv_info) {
+		rc = -EAGAIN;
+		goto done;
+	}
+
+	if (!panel->cur_mode->priv_info->cmd_sets[cmd_type].count) {
+		rc = -EOPNOTSUPP;
+		goto done;
+	}
+
+	rc = dsi_panel_tx_cmd_set(panel, cmd_type);
+
+done:
+	mutex_unlock(&panel->panel_lock);
+	return rc;
+}
+
 
 int dsi_panel_get_mode_count(struct dsi_panel *panel)
 {
