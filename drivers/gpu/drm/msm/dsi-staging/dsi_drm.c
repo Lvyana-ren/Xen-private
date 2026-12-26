@@ -279,7 +279,7 @@ static void dsi_bridge_disp_param_set(struct drm_bridge *bridge, int cmd)
 		int rc = panel_disp_param_send(c_bridge->display, cmd);
 
 		if (rc)
-			pr_debug("Display parameter 0x%x rejected or failed, rc=%d\\n",
+			pr_debug("Display parameter 0x%x rejected or failed, rc=%d\n",
 				 cmd, rc);
 	}
 }
