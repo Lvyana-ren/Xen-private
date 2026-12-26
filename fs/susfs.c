@@ -37,10 +37,17 @@
 #include "sdcardfs/sdcardfs.h"
 #endif
 
-static inline ssize_t susfs_kernel_read(struct file *fp, void *buf, size_t size, loff_t *pos)
+#ifdef SUSFS_KERNEL_READ_NEW
+static inline int susfs_kernel_read(struct file *fp, void *buf, size_t size, loff_t *pos)
 {
 	return kernel_read(fp, buf, size, pos);
 }
+#else
+static inline int susfs_kernel_read(struct file *fp, void *buf, size_t size, loff_t *pos)
+{
+	return kernel_read(fp, *pos, buf, size);
+}
+#endif
 
 extern bool susfs_is_current_ksu_domain(void);
 extern void setup_selinux(const char *domain, struct cred *cred);
