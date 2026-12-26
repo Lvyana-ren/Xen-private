@@ -10,7 +10,7 @@ env:
   SOURCE_REPO: Lvyana-ren/XEN-SUSFS-4.14
   SOURCE_BRANCH: SuSFS-2.4.0
   SOURCE_COMMIT: 63a0544edaf3cd03a7826569f7755e171fb96c16
-  TARGET_REPO: Lvyana-ren/Xen-Kernel
+  TARGET_REPO: Lvyana-ren/Xen-private
 
 jobs:
   sync-susfs:
