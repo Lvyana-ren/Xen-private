@@ -235,16 +235,6 @@ static DEVICE_ATTR_RO(enabled);
 static DEVICE_ATTR_RO(dpms);
 static DEVICE_ATTR_RO(modes);
 
-static struct attribute *connector_dev_attrs[] = {
-	&dev_attr_status.attr,
-	&dev_attr_enabled.attr,
-	&dev_attr_dpms.attr,
-	&dev_attr_modes.attr,
-	&dev_attr_panel_info.attr,
-	&dev_attr_disp_param.attr,
-	NULL
-};
-
 extern int drm_get_panel_info(struct drm_bridge *bridge, char *name);
 static ssize_t panel_info_show(struct device *device,
 			   struct device_attribute *attr,
@@ -312,6 +302,15 @@ static ssize_t disp_param_store(struct device *device,
 static DEVICE_ATTR_RO(panel_info);
 static DEVICE_ATTR_WO(disp_param);
 
+static struct attribute *connector_dev_attrs[] = {
+	&dev_attr_status.attr,
+	&dev_attr_enabled.attr,
+	&dev_attr_dpms.attr,
+	&dev_attr_modes.attr,
+	&dev_attr_panel_info.attr,
+	&dev_attr_disp_param.attr,
+	NULL
+};
 
 static struct bin_attribute edid_attr = {
 	.attr.name = "edid",
