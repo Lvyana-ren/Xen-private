@@ -260,7 +260,7 @@ static ssize_t panel_info_show(struct device *device,
 
 	written = drm_get_panel_info(bridge, pname);
 	if (written)
-		return snprintf(buf, PAGE_SIZE, "panel_name=%s\\n", pname);
+		return snprintf(buf, PAGE_SIZE, "panel_name=%s\n", pname);
 
 	return written;
 }
