@@ -380,15 +380,6 @@ void drm_bridge_disp_param_set(struct drm_bridge *bridge, int cmd)
 		bridge->funcs->disp_param_set(bridge, cmd);
 }
 
-	if (!bridge)
-		return;
-
-	drm_bridge_disp_param_set(bridge->next, cmd);
-
-	if (bridge->funcs->disp_param_set)
-		bridge->funcs->disp_param_set(bridge, cmd);
-}
-
 
 int drm_get_panel_info(struct drm_bridge *bridge, char *buf)
 {
