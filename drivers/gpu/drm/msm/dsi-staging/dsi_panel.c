@@ -3446,9 +3446,9 @@ struct dsi_panel *dsi_panel_get(struct device *parent,
 	panel->type = type;
 
 	dsi_panel_update_util(panel, parser_node);
+	utils = &panel->utils;
 	panel->dispparam_enabled = utils->read_bool(utils->data,
 						      "qcom,dispparam-enabled");
-	utils = &panel->utils;
 
 	panel->name = utils->get_property(utils->data,
 				"qcom,mdss-dsi-panel-name", NULL);
@@ -3711,7 +3711,7 @@ int panel_disp_param_send(struct dsi_display *display, int param_type)
 		cmd_type = DSI_CMD_SET_DISP_LCD_HBM_OFF;
 		break;
 	default:
-		pr_debug("unsupported display parameter: 0x%x\\n", param_type);
+		pr_debug("unsupported display parameter: 0x%x\n", param_type);
 		return -EOPNOTSUPP;
 	}
 
