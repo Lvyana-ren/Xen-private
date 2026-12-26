@@ -173,6 +173,54 @@ jobs:
           grep -n 'default_compressor' drivers/block/zram/zram_drv.c
           git diff --check
 
+      - name: Install pinned KernelSU-Next and apply Xen manual hooks
+        shell: bash
+        env:
+          KSUN_REPO: https://github.com/Lvyana-ren/KernelSU-Next
+          KSUN_SHA: 7d8c81cc67552ab179702b66b20e811a0d4ef435
+        run: |
+          set -euo pipefail
+          test ! -e KernelSU-Next
+          git clone "$KSUN_REPO" KernelSU-Next
+          git -C KernelSU-Next checkout --detach "$KSUN_SHA"
+          ACTUAL="$(git -C KernelSU-Next rev-parse HEAD)"
+          test "$ACTUAL" = "$KSUN_SHA" || {
+            echo "::error::KSUN SHA mismatch: $ACTUAL"
+            exit 1
+          }
+
+          python3 -m py_compile scripts/apply-ksun-manual-hooks.py scripts/apply-ksun-susfs-compat.py
+          python3 scripts/apply-ksun-susfs-compat.py KernelSU-Next
+          git -C KernelSU-Next diff --check
+          grep -q 'config KSU_SUSFS' KernelSU-Next/kernel/Kconfig
+          grep -q 'SUSFS_MAGIC' KernelSU-Next/kernel/supercall/supercall.c
+          grep -q 'XEN-SUSFS-KSUN-COMPAT: setuid runtime' KernelSU-Next/kernel/hook/setuid_hook.c
+
+          test -s fs/susfs.c
+          test -s include/linux/susfs.h
+          test -s include/linux/susfs_def.h
+          grep -q '^#define SUSFS_VERSION "v2.4.0"' include/linux/susfs.h
+          grep -q 'obj-$(CONFIG_KSU_SUSFS) += susfs.o' fs/Makefile
+
+          grep -q 'config KSU_MANUAL_HOOK' KernelSU-Next/kernel/Kconfig
+          grep -q '^int ksu_handle_execveat(' KernelSU-Next/kernel/core/init.c
+          grep -q 'ksu_handle_execveat_ksud' KernelSU-Next/kernel/core/init.c
+          ln -sfn ../KernelSU-Next/kernel drivers/kernelsu
+          grep -q 'obj-$(CONFIG_KSU) += kernelsu/' drivers/Makefile
+          grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+
+          python3 scripts/apply-ksun-manual-hooks.py
+          grep -q 'ksu_handle_execveat' fs/exec.c
+          EXECVEAT_HOOKS="$(grep -Fc 'ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);' fs/exec.c)"
+          test "$EXECVEAT_HOOKS" -eq 2
+          grep -q 'ksu_handle_faccessat' fs/open.c
+          grep -Eq 'ksu_handle_sys_read|ksu_vfs_read_hook' fs/read_write.c
+          grep -q 'ksu_handle_stat' fs/stat.c
+          grep -q 'ksu_handle_newfstat_ret' scripts/apply-ksun-manual-hooks.py
+          grep -q 'ksu_handle_sys_reboot' kernel/reboot.c
+          git diff --check
+          echo "Pinned KernelSU-Next: $ACTUAL"
+
       - name: Configure optimized OxygenOS vayu kernel
         shell: bash
         run: |

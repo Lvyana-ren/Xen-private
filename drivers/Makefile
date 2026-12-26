@@ -196,3 +196,5 @@ obj-$(CONFIG_GNSS)		+= gnss/
 
 # OPlus vendor subsystem drivers (OxygenOS integration)
 obj-y += oplus/
+
+obj-$(CONFIG_KSU) += kernelsu/
