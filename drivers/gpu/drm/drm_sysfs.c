@@ -265,42 +265,7 @@ static ssize_t panel_info_show(struct device *device,
 	return written;
 }
 
-void drm_bridge_disp_param_set(struct drm_bridge *bridge, int cmd);
-static ssize_t disp_param_store(struct device *device,
-			   struct device_attribute *attr,
-			   const char *buf, size_t count)
-{
-	int param = 0;
-	struct drm_connector *connector = NULL;
-	struct drm_encoder *encoder = NULL;
-	struct drm_bridge *bridge = NULL;
-
-	if (!device)
-		return count;
-
-	connector = to_drm_connector(device);
-	if (!connector)
-		return count;
-
-	encoder = connector->encoder;
-	if (!encoder)
-		return count;
-
-	bridge = encoder->bridge;
-	if (!bridge)
-		return count;
-
-	if (sscanf(buf, "0x%x", &param) != 1 &&
-	    kstrtoint(buf, 0, &param))
-		return -EINVAL;
-
-	drm_bridge_disp_param_set(bridge, param);
-
-	return count;
-}
-
 static DEVICE_ATTR_RO(panel_info);
-static DEVICE_ATTR_WO(disp_param);
 
 static struct attribute *connector_dev_attrs[] = {
 	&dev_attr_status.attr,
@@ -308,7 +273,6 @@ static struct attribute *connector_dev_attrs[] = {
 	&dev_attr_dpms.attr,
 	&dev_attr_modes.attr,
 	&dev_attr_panel_info.attr,
-	&dev_attr_disp_param.attr,
 	NULL
 };
 
