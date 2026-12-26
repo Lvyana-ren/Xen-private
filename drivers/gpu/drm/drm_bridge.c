@@ -379,8 +379,7 @@ void drm_bridge_disp_param_set(struct drm_bridge *bridge, int cmd)
 	if (bridge->funcs->disp_param_set)
 		bridge->funcs->disp_param_set(bridge, cmd);
 }
-void drm_bridge_disp_param_set(struct drm_bridge *bridge, int cmd)
-{
+
 	if (!bridge)
 		return;
 
