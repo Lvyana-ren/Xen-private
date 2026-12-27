@@ -3676,16 +3676,7 @@ const struct proc_ns_operations mntns_operations = {
 	.owner		= mntns_owner,
 };
 
-#ifdef CONFIG_KSU_SUSFS
-
-/*
- * Now umount can handle mount points as well as block devices.
- * This is important for filesystems which use unnamed block devices.
- *
- * We now support a flag for forced unmount like the other 'big iron'
- * unixes. Our API is identical to OSF/1 to avoid making a mess of AMD
- */
-
+/* SUSFS helpers for hiding KernelSU-created mount IDs. */
 #ifdef CONFIG_KSU_SUSFS
 /* Return the visible non-SUS mount ID for a possibly SUSFS-hidden mount. */
 int susfs_get_non_sus_mnt_id_from_mnt(struct mount *orig_mnt)
